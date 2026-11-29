@@ -660,7 +660,7 @@ final class NativeBackend {
               }
             }
           }
-          guard self.running, !cancellation.isCancelled, let state = state, !state.isEmpty else {
+          guard self.running, !cancellation.isCancelled, let state = state else {
             return
           }
           if let mode = RepeatMode(rawValue: text(state["repeat_state"])) {
@@ -672,6 +672,7 @@ final class NativeBackend {
             "remote": !dict(state["device"]).isEmpty
               && !self.playback.isDesktopDevice(dict(state["device"])),
           ])
+          guard !state.isEmpty else { return }
           self.publishPlaybackContext(state, request: playbackRequest)
           if text(self.route["kind"]) == "queue", self.library.playbackQueue.needsReconciliation {
             self.browseNetwork(queueRetry: 2)

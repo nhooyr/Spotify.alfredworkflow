@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.3 (Unreleased)
+
+- Show the Spotify icon when no track is selected and playback status is healthy, including offline desktop playback.
+
 ## v0.8.2
 
 - Keep Queue selections stable across jumps and repeated songs, reject stale upcoming data, and allow replaying Liked Songs history.

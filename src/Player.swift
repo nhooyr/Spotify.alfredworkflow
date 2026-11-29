@@ -1128,6 +1128,8 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var playing = false
   private var remotePlaybackDevice = false
   private var desktopPlaybackAvailable = false
+  private var localNoTrackConfirmed = false
+  private var apiNoTrackConfirmed = false
   private var lastTransportTarget = ""
   private var suppressSelection = false
   private var wasShown = false
@@ -1168,6 +1170,8 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var currentImageURL = ""
   private var currentArtPath = ""
   private let imageCache = NSCache<NSString, NSImage>()
+  private lazy var spotifyArtwork = NSImage(
+    contentsOf: workflowRoot().appendingPathComponent("icon.png"))
   private var loadingImages: Set<String> = []
   private var artworkTestPaths: [String] = []
   private var playArtworkTestPath = ""
@@ -1199,11 +1203,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       self, selector: #selector(activeSpaceChanged(_:)),
       name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
     backend.receive = { [weak self] value in self?.receive(value) }
-    spotify.failed = { [weak self] message in
-      guard let self = self, self.connection == "connected" else { return }
-      self.desktopPlaybackAvailable = false
-      self.showError(message)
-    }
+    spotify.failed = { [weak self] message in self?.playbackStatusFailed(message) }
     spotify.status = { [weak self] values, sampledAt in
       self?.updatePlayback(values, sampledAt: sampledAt)
     }
@@ -1537,11 +1537,14 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private func receive(_ value: [String: Any]) {
     let type = value["type"] as? String ?? ""
     if let offline = value["offline"] as? Bool {
+      let changed = self.offline != offline
       self.offline = offline
       if offline {
+        apiNoTrackConfirmed = false
         catalogPending = false
         clearPlaybackTarget()
       }
+      if changed, currentTrackURI.isEmpty, currentArtPath.isEmpty { setNowArt("") }
       renderStatus()
     }
     if let syncing = value["initial_sync"] as? Bool {
@@ -1998,6 +2001,8 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     initialSyncing = false
     clearPlaybackTarget()
     desktopPlaybackAvailable = false
+    localNoTrackConfirmed = false
+    apiNoTrackConfirmed = false
     remotePlaybackDevice = false
     confirmedPlaying = false
     pendingTransportRequest = nil
@@ -2083,7 +2088,9 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     if let cached = image(path) {
       nowArt.image = cached
     } else if path.isEmpty || failedImages.contains(path) {
-      nowArt.image = symbol("questionmark", height: 64)
+      let idle = localNoTrackConfirmed || apiNoTrackConfirmed && !offline
+      let placeholder = idle && currentTrackURI.isEmpty ? spotifyArtwork : nil
+      nowArt.image = placeholder ?? symbol("questionmark", height: 64)
     }
   }
   private func filter(
@@ -3204,6 +3211,10 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     if !testMode { send(desired ? "save" : "unsave", args: [currentTrackURI]) }
   }
   private func setCurrentTrack(_ uri: String, refresh: Bool = true) {
+    if !uri.isEmpty {
+      localNoTrackConfirmed = false
+      apiNoTrackConfirmed = false
+    }
     nowTitle.textColor = uri.isEmpty ? playerTheme.secondary : playerTheme.text
     if uri.isEmpty {
       currentPlaybackContext = nil
@@ -3471,6 +3482,16 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   }
   private func updateWebPlayback(_ state: JSONObject, remote: Bool, sampledAt: Date = Date()) {
     guard !offline else { return }
+    if state.isEmpty {
+      if currentTrackURI.isEmpty, nowTitle.stringValue == "No track", !playing,
+        playbackIntent == nil,
+        activePlaybackTarget() == nil
+      {
+        apiNoTrackConfirmed = true
+        setNowArt("")
+      }
+      return
+    }
     guard let isPlaying = state["is_playing"] as? Bool else {
       return
     }
@@ -3572,6 +3593,12 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       updateShuffle()
     }
     func clearMetadata() {
+      if values.isEmpty || ["paused", "stopped"].contains(values.first ?? "") {
+        if fromWeb { apiNoTrackConfirmed = true } else { localNoTrackConfirmed = true }
+      } else {
+        localNoTrackConfirmed = false
+        apiNoTrackConfirmed = false
+      }
       localMetadataSampledAt = nil
       acceptedPlayback = nil
       currentTrackArtist = ""
@@ -3584,7 +3611,13 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     guard values.count >= 6 else {
       // A metadata-property error returns only the playback state. It does not
       // mean the current track or its cached cover disappeared.
-      if values.isEmpty || values.first == "stopped" { clearMetadata() }
+      if values.isEmpty || values.first == "stopped" {
+        clearMetadata()
+      } else if values.first == "playing", currentTrackURI.isEmpty {
+        localNoTrackConfirmed = false
+        apiNoTrackConfirmed = false
+        setNowArt("")
+      }
       return false
     }
     if values[5].isEmpty && values[1].isEmpty {
@@ -3673,6 +3706,13 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       recordPlayback(state)
     }
     return true
+  }
+  private func playbackStatusFailed(_ message: String) {
+    guard connection == "connected" else { return }
+    desktopPlaybackAvailable = false
+    localNoTrackConfirmed = false
+    if currentTrackURI.isEmpty { setNowArt("") }
+    showError(message)
   }
   private func recordPlayback(_ state: JSONObject) {
     func usableTimestamp(_ value: Any?) -> Double? {
@@ -5067,6 +5107,54 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     snapshot("Known title", "Known artist", "Known album", first)
     snapshot("", "", "", "", playing: false)
     let noTrackSnapshotClears = cleared()
+    let emptyUsesSpotify = spotifyArtwork != nil && nowArt.image === spotifyArtwork
+    receive(["type": "update", "connection": "connecting", "rows": []])
+    updatePlayback([])
+    let setupUsesQuestionMark = nowArt.image === symbol("questionmark", height: 64)
+    demo()
+    offline = true
+    updatePlayback([])
+    let localIdleUsesSpotify = nowArt.image === spotifyArtwork && !playing && cleared()
+    updatePlayback(["stopped"])
+    let stoppedUsesSpotify = nowArt.image === spotifyArtwork && cleared()
+    playbackStatusFailed("Fixture playback read failed")
+    let failedReadUsesQuestionMark = nowArt.image === symbol("questionmark", height: 64)
+    offline = false
+    updateWebPlayback([:], remote: false)
+    let healthyAPIUsesSpotify = nowArt.image === spotifyArtwork && cleared()
+    playbackStatusFailed("Fixture local Automation denied")
+    let healthyAPIOutlivesLocalFailure = nowArt.image === spotifyArtwork
+    updateWebPlayback([:], remote: false)
+    let repeatedAPIStaysStable = nowArt.image === spotifyArtwork
+    receive(["type": "update", "offline": true])
+    let offlineRequiresLocalRead = nowArt.image === symbol("questionmark", height: 64)
+    playbackStatusFailed("Fixture local Automation denied")
+    updatePlayback([])
+    let localOfflineRecovery = nowArt.image === spotifyArtwork
+    offline = false
+    updatePlayback(["playing"])
+    let playingShortReadIsUnknown = nowArt.image === symbol("questionmark", height: 64)
+    snapshot("Known title", "Known artist", "Known album", first)
+    let cover = NSImage(size: NSSize(width: 20, height: 20))
+    nowArt.image = cover
+    updateWebPlayback([:], remote: false)
+    let emptyAPIKeepsTrack = currentTrackURI == first && nowArt.image === cover
+    updatePlayback(["paused"])
+    let incompleteReadKeepsTrack = currentTrackURI == first && nowArt.image === cover
+    playbackStatusFailed("Fixture playback read failed")
+    let failedReadKeepsTrack = currentTrackURI == first && nowArt.image === cover
+    snapshot("", "", "", "", playing: false)
+    let recoveredIdleUsesSpotify = nowArt.image === spotifyArtwork && cleared()
+    snapshot("", "", "", "", playing: true)
+    let emptyPlayingIsUnknown = nowArt.image === symbol("questionmark", height: 64)
+    updatePlayback([])
+    let pendingPlay = PlaybackIntent(request: playbackRequest, desired: true)
+    playbackIntent = pendingPlay
+    localNoTrackConfirmed = false
+    apiNoTrackConfirmed = false
+    setNowArt("")
+    updateWebPlayback([:], remote: false)
+    let pendingPlayIsUnknown = nowArt.image === symbol("questionmark", height: 64)
     return [
       "status": "ok", "same_track_incomplete_metadata_is_retained": sameTrackRetained,
       "short_property_errors_keep_metadata": propertyErrorsRetained,
@@ -5078,6 +5166,22 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       "genuine_empty_snapshot_clears_header": emptySnapshotClears,
       "genuine_stopped_snapshot_clears_header": stoppedSnapshotClears,
       "genuine_no_track_metadata_clears_header": noTrackSnapshotClears,
+      "confirmed_empty_playback_uses_spotify_artwork": emptyUsesSpotify,
+      "setup_keeps_question_mark_despite_local_empty_snapshot": setupUsesQuestionMark,
+      "offline_local_absent_and_stopped_use_spotify_artwork": localIdleUsesSpotify
+        && stoppedUsesSpotify,
+      "playback_read_error_uses_question_mark_without_discarding_known_track":
+        failedReadUsesQuestionMark && failedReadKeepsTrack,
+      "successful_empty_api_uses_spotify_artwork_without_clearing_known_track":
+        healthyAPIUsesSpotify && emptyAPIKeepsTrack,
+      "healthy_api_idle_does_not_flicker_on_failed_local_reads": healthyAPIOutlivesLocalFailure
+        && repeatedAPIStaysStable,
+      "offline_idle_requires_a_successful_local_read": offlineRequiresLocalRead
+        && localOfflineRecovery,
+      "incomplete_playback_read_keeps_known_track_artwork": incompleteReadKeepsTrack,
+      "healthy_empty_track_after_playback_recovers_spotify_artwork": recoveredIdleUsesSpotify,
+      "playing_without_metadata_and_pending_play_remain_unknown": emptyPlayingIsUnknown
+        && playingShortReadIsUnknown && pendingPlayIsUnknown,
     ]
   }
   private func playbackContextChecks() -> [String: Any] {

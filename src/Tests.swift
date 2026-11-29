@@ -663,6 +663,7 @@ private func testPlaybackPolling() throws {
   let session = URLSession(configuration: config)
   let firstGate = DispatchSemaphore(value: 0)
   let emptyGate = DispatchSemaphore(value: 0)
+  let failureGate = DispatchSemaphore(value: 0)
   let lock = NSLock()
   var requests = 0
   func requestCount() -> Int {
@@ -679,13 +680,16 @@ private func testPlaybackPolling() throws {
     requests += 1
     let index = requests
     lock.unlock()
-    if index == 1 || index == 3 {
-      let gate = index == 1 ? firstGate : emptyGate
+    if index == 1 || index == 3 || index == 6 {
+      let gate = index == 1 ? firstGate : index == 3 ? emptyGate : failureGate
       check(
         gate.wait(timeout: .now() + 3) == .success,
         "Playback polling regression test releases its gated request " + String(index))
     }
-    if index == 3 { return (204, Data()) }
+    if index == 3 || index == 5 { return (204, Data()) }
+    if index == 6 {
+      return (403, try! jsonData(["error": ["message": "Fixture playback denied"]]))
+    }
     return (
       200,
       try! jsonData([
@@ -701,15 +705,18 @@ private func testPlaybackPolling() throws {
   var barrier = false
   var states: [JSONObject] = []
   var repeats: [JSONObject] = []
+  var contexts: [JSONObject] = []
   backend.receive = { value in
     if text(value["connection"]) == "connected" { connected = true }
     if text(value["command"]) == "show" { barrier = true }
     if text(value["type"]) == "playback-state" { states.append(value) }
     if text(value["type"]) == "repeat", value["poll"] as? Bool == true { repeats.append(value) }
+    if text(value["type"]) == "playback-context" { contexts.append(value) }
   }
   defer {
     firstGate.signal()
     emptyGate.signal()
+    failureGate.signal()
     backend.stop()
     session.invalidateAndCancel()
     PlaybackPollingURLProtocol.response = nil
@@ -762,8 +769,38 @@ private func testPlaybackPolling() throws {
     "Playback polling regression test recovers without waiting for a cancelled empty reply or publishing its stale state"
   )
   emptyGate.signal()
+  backend.send(["command": "repeat-state", "args": ["6", "15"]])
+  wait { states.contains { number($0["request"]) == 15 } }
+  check(
+    requestCount() == 5 && states.map { number($0["request"]) } == [12, 14, 15]
+      && dict(states.last?["state"]).isEmpty && states.last?["remote"] as? Bool == false
+      && number(states.last?["sampled_at"]) > 0
+      && repeats.map { number($0["request"]) } == [3, 5]
+      && contexts.map { number($0["request"]) } == [12, 14],
+    "Playback polling regression test publishes successful no-playback responses without repeat or context updates"
+  )
+  backend.send(["command": "repeat-state", "args": ["7", "16"]])
+  wait { requestCount() == 6 }
+  barrier = false
+  backend.send(["command": "repeat-state", "args": ["8", "16"]])
+  backend.send(["command": "show"])
+  wait { barrier }
+  check(
+    barrier && requestCount() == 6,
+    "Playback polling regression test queues recovery without cancelling the failing read")
+  failureGate.signal()
+  wait {
+    states.contains { number($0["request"]) == 16 }
+      && repeats.contains { number($0["request"]) == 8 }
+  }
+  check(
+    requestCount() == 7 && states.map { number($0["request"]) } == [12, 14, 15, 16]
+      && !dict(states.last?["state"]).isEmpty && states.last?["remote"] as? Bool == true
+      && repeats.map { number($0["request"]) } == [3, 5, 8],
+    "Playback polling regression test never publishes an HTTP failure as healthy empty playback"
+  )
   print(
-    "Playback polling regression test passed: coalesced refresh, preserved generations, remote state, and temporary empty-response recovery."
+    "Playback polling regression test passed: coalesced refresh, preserved generations, remote state, confirmed empty responses, and HTTP failure recovery."
   )
 }
 

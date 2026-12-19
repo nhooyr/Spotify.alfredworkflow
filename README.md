@@ -111,9 +111,13 @@ Control Spotify on your Mac from an iPhone or iPad with [Alfred Remote](https://
 
 1. On your Mac, open **Alfred Preferences → Remote** and select a page.
 2. Click an empty slot and choose **Run Workflow Trigger → Spotify**.
-3. Select **Previous**, **Play/Pause**, **Next** or **Like**. Repeat for each button you want to add.
+3. Select a trigger below. Repeat for each button you want to add.
 
-**Like** saves the current song to Liked Songs. Tapping it again keeps the song saved.
+| Trigger | Action |
+| --- | --- |
+| **Previous**, **Play/Pause**, **Next** | Control playback in the Spotify desktop app. |
+| **Like** | Save the current song to Liked Songs. Tapping again keeps it saved. |
+| **Unlike** | Remove the current song from Liked Songs. Tapping again leaves it removed. |
 
 ### Offline and caching
 

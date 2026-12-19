@@ -3911,6 +3911,7 @@ func runIntegrationTests(screenshot: URL? = nil) {
     ("playpause", "Play/Pause", spotifyScript("playpause")),
     ("next", "Next", spotifyScript("next track")),
     ("like", "Like", "exec ./show --like"),
+    ("unlike", "Unlike", "exec ./show --unlike"),
   ]
   check(remotes.count == controls.count, "Alfred Remote exposes the expected Spotify controls")
   for (id, name, script) in controls {

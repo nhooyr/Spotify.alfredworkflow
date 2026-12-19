@@ -3903,11 +3903,17 @@ func runIntegrationTests(screenshot: URL? = nil) {
     "Reauth returns to Alfred results")
   let links = dict(info["connections"])
   let remotes = objects.filter { text($0["type"]) == "alfred.workflow.trigger.remote" }
-  check(remotes.count == 3, "Alfred Remote exposes three playback controls")
-  for (id, name, command) in [
-    ("prev", "Previous", "previous track"), ("playpause", "Play/Pause", "playpause"),
-    ("next", "Next", "next track"),
-  ] {
+  func spotifyScript(_ command: String) -> String {
+    "exec /usr/bin/osascript -e 'tell application \"Spotify\" to \(command)'"
+  }
+  let controls = [
+    ("prev", "Previous", spotifyScript("previous track")),
+    ("playpause", "Play/Pause", spotifyScript("playpause")),
+    ("next", "Next", spotifyScript("next track")),
+    ("like", "Like", "exec ./show --like"),
+  ]
+  check(remotes.count == controls.count, "Alfred Remote exposes the expected Spotify controls")
+  for (id, name, script) in controls {
     let trigger = remotes.first {
       text(dict($0["config"])["triggerid"]) == workflowID + "." + id
     }
@@ -3921,8 +3927,7 @@ func runIntegrationTests(screenshot: URL? = nil) {
       "Remote control exports its name and icon: " + name)
     check(
       outputs.count == 1 && text(action?["type"]) == "alfred.workflow.action.script"
-        && text(dict(action?["config"])["script"])
-          == "exec /usr/bin/osascript -e 'tell application \"Spotify\" to \(command)'",
+        && text(dict(action?["config"])["script"]) == script,
       "Remote control sends its Spotify command: " + name)
   }
   check(

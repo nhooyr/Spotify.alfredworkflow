@@ -60,6 +60,19 @@
 				<true/>
 			</dict>
 		</array>
+		<key>REMOTE_LIKE</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>ACTION_LIKE</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
 		<key>REMOTE_PREV</key>
 		<array>
 			<dict>
@@ -832,6 +845,27 @@
 			<key>version</key>
 			<integer>2</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>triggerid</key>
+				<string>ca.aqsnow.alfred.spotify.like</string>
+				<key>triggername</key>
+				<string>Like</string>
+				<key>workflowonly</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.remote</string>
+			<key>uid</key>
+			<string>REMOTE_LIKE</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
 	</array>
 	<key>uidata</key>
 	<dict>
@@ -946,6 +980,13 @@ Default: ⌃⌘Space; press again in the player to open Spotify</string>
 			<integer>950</integer>
 			<key>ypos</key>
 			<integer>1010</integer>
+		</dict>
+		<key>REMOTE_LIKE</key>
+		<dict>
+			<key>xpos</key>
+			<integer>300</integer>
+			<key>ypos</key>
+			<integer>360</integer>
 		</dict>
 		<key>REMOTE_PREV</key>
 		<dict>

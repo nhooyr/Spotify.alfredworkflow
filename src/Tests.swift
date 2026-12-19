@@ -314,6 +314,60 @@ private func testPlaybackContexts() throws {
   )
 }
 
+private func testRemotePlayback() throws {
+  let root = tempDirectory("spotify-remote-")
+  defer { try? FileManager.default.removeItem(at: root) }
+  let paths = testPaths(root: root, clientID: String(repeating: "a", count: 32))
+  try paths.prepare()
+  let store = try MusicStore(paths.cache.appendingPathComponent("index.sqlite3"))
+  let config = URLSessionConfiguration.ephemeral
+  config.protocolClasses = [TestURLProtocol.self]
+  let api = SpotifyAPI(paths, session: URLSession(configuration: config))
+  let library = MusicLibrary(store, api)
+  try paths.authorization.save([
+    "client_id": paths.clientID(), "access_token": "test", "refresh_token": "test",
+    "expires_at": Date().timeIntervalSince1970 + 3600, "scope": SpotifyAPI.scopes,
+  ])
+  var searches = 0
+  let outside = "spotify:track:" + String(repeating: "x", count: 22)
+  TestURLProtocol.response = { request in
+    searches += 1
+    check(request.url?.path == "/v1/search", "Play by Name searches the Spotify catalogue")
+    return (
+      200,
+      try! jsonData([
+        "tracks": [
+          "items": [
+            ["uri": outside, "name": "Outside"]
+          ]
+        ]
+      ])
+    )
+  }
+  defer { TestURLProtocol.response = nil }
+  func resolve(_ name: String) throws -> String {
+    text(try library.remoteSelection(name, cancellation: RequestCancellation())["uri"])
+  }
+  for kind in ["album", "track", "playlist", "artist"] {
+    let uri = "spotify:" + kind + ":" + String(repeating: "a", count: 22)
+    try store.putItem(["kind": kind, "uri": uri, "name": "Café / Bar"])
+    try store.save(uri, liked: true)
+  }
+  for (prefix, kind) in [
+    ("", "playlist"), ("playlist:", "playlist"), ("song:", "track"), ("album:", "album"),
+  ] {
+    check(
+      try resolve(prefix + " CAFE / bar ").hasPrefix("spotify:" + kind + ":"),
+      "Remote preset selects the requested library type: " + kind)
+  }
+  check(searches == 0, "Saved matches do not need Spotify search")
+  check(try resolve("Outside") == outside, "Remote preset can play a catalogue song")
+  for invalid in ["", "song: ", "Out", "album: Outside"] {
+    check(
+      (try? resolve(invalid)) == nil, "Empty, partial and wrong-type matches never start playback")
+  }
+}
+
 private func testWebPlayback() throws {
   let root = tempDirectory("spotify-playback-tests-")
   defer { try? FileManager.default.removeItem(at: root) }
@@ -3214,6 +3268,9 @@ private func runPlaybackBarrierRegressionTests() {
 
 func runModelTests() {
   runPlaybackBarrierRegressionTests()
+  do { try testRemotePlayback() } catch {
+    check(false, "Remote playback regression test: " + error.localizedDescription)
+  }
   do {
     try runQueueRegressionTests()
     try runQueueBackendRegressionTests()
@@ -3902,6 +3959,19 @@ func runIntegrationTests(screenshot: URL? = nil) {
     text(feedback?["type"]) == "alfred.workflow.input.scriptfilter",
     "Reauth returns to Alfred results")
   let links = dict(info["connections"])
+  let playTrigger = objects.first {
+    text($0["type"]) == "alfred.workflow.trigger.external"
+      && text(dict($0["config"])["triggerid"]) == "play"
+  }
+  let playLinks = links[text(playTrigger?["uid"])] as? [JSONObject] ?? []
+  let playAction = objects.first { text($0["uid"]) == text(playLinks.first?["destinationuid"]) }
+  let playConfig = dict(playAction?["config"])
+  check(
+    text(info["bundleid"]) == workflowID && playLinks.count == 1
+      && text(playAction?["type"]) == "alfred.workflow.action.script"
+      && number(playConfig["scriptargtype"]) == 1
+      && text(playConfig["script"]) == #"exec ./show --play-name "$1""#,
+    "External play passes the caller’s name as a single argument")
   let remotes = objects.filter { text($0["type"]) == "alfred.workflow.trigger.remote" }
   func spotifyScript(_ command: String) -> String {
     "exec /usr/bin/osascript -e 'tell application \"Spotify\" to \(command)'"
@@ -3912,6 +3982,7 @@ func runIntegrationTests(screenshot: URL? = nil) {
     ("next", "Next", spotifyScript("next track")),
     ("like", "Like", "exec ./show --like"),
     ("unlike", "Unlike", "exec ./show --unlike"),
+    ("shuffle_liked", "Liked Songs", "exec ./show --liked-songs"),
   ]
   check(remotes.count == controls.count, "Alfred Remote exposes the expected Spotify controls")
   for (id, name, script) in controls {

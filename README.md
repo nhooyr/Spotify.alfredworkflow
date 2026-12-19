@@ -118,6 +118,32 @@ Control Spotify on your Mac from an iPhone or iPad with [Alfred Remote](https://
 | **Previous**, **Play/Pause**, **Next** | Control playback in the Spotify desktop app. |
 | **Like** | Save the current song to Liked Songs. Tapping again keeps it saved. |
 | **Unlike** | Remove the current song from Liked Songs. Tapping again leaves it removed. |
+| **Liked Songs** | Play your Liked Songs. |
+
+#### Personal buttons for songs, playlists and albums
+
+Keep your presets in a separate workflow so updating Spotify preserves your button names, icons and
+arguments. If you used **Play by Name**, recreate your preset here and replace the old Remote button.
+
+1. In **Alfred Preferences → Workflows**, click **+** and create a **Blank Workflow** named
+   **My Spotify Buttons**. Give it its own bundle ID, for example `com.example.spotify-buttons`.
+2. Add **Triggers → Remote**. Name it **True Love**, give it a unique identifier such as
+   `true-love`, and drag your playlist artwork onto the icon. Set **Argument** to pass the text
+   `playlist: True Love`. Make the trigger available to all Remote pages.
+3. Add **Outputs → [Call External Trigger](https://www.alfredapp.com/help/workflows/outputs/call-external-trigger/)**.
+   Set **Workflow ID** to `ca.aqsnow.alfred.spotify` and **Trigger ID** to `play`.
+   Under **Passthrough**, enable passing the input as the argument. Connect **True Love** to this output.
+4. In **Alfred Preferences → Remote**, click an empty slot and choose
+   **Run Workflow Trigger → My Spotify Buttons → True Love**.
+
+For more buttons, duplicate the Remote trigger, change its identifier, name, icon and argument,
+and connect it to the same output. Try `song: Dreams` or `album: Rumours`. Add each button to your
+Remote page as in step 4.
+
+The `play` trigger looks for an exact name in your library first, then searches Spotify’s catalogue.
+It ignores case and accents. Without a prefix, it prefers playlists, then songs, then albums within
+each search. An empty argument or missing match leaves playback unchanged. Both `play` and
+**Liked Songs** keep your current shuffle setting.
 
 ### Offline and caching
 

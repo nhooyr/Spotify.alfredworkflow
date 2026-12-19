@@ -86,6 +86,32 @@
 				<true/>
 			</dict>
 		</array>
+		<key>REMOTE_SHUFFLE_LIKED</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>REMOTE_SHUFFLE_LIKED_ACTION</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
+		<key>EXTERNAL_PLAY</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>PLAY_BY_NAME</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
 		<key>REMOTE_PREV</key>
 		<array>
 			<dict>
@@ -900,6 +926,88 @@
 			<key>version</key>
 			<integer>1</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>triggerid</key>
+				<string>ca.aqsnow.alfred.spotify.shuffle_liked</string>
+				<key>triggername</key>
+				<string>Liked Songs</string>
+				<key>workflowonly</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.remote</string>
+			<key>uid</key>
+			<string>REMOTE_SHUFFLE_LIKED</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<true/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./show --liked-songs</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>REMOTE_SHUFFLE_LIKED_ACTION</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>play</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>EXTERNAL_PLAY</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<true/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string>exec ./show --play-name "$1"</string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string></string>
+				<key>type</key>
+				<integer>0</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>PLAY_BY_NAME</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
 	</array>
 	<key>uidata</key>
 	<dict>
@@ -1028,6 +1136,34 @@ Default: ⌃⌘Space; press again in the player to open Spotify</string>
 			<integer>475</integer>
 			<key>ypos</key>
 			<integer>490</integer>
+		</dict>
+		<key>REMOTE_SHUFFLE_LIKED</key>
+		<dict>
+			<key>xpos</key>
+			<integer>50</integer>
+			<key>ypos</key>
+			<integer>940</integer>
+		</dict>
+		<key>REMOTE_SHUFFLE_LIKED_ACTION</key>
+		<dict>
+			<key>xpos</key>
+			<integer>300</integer>
+			<key>ypos</key>
+			<integer>940</integer>
+		</dict>
+		<key>EXTERNAL_PLAY</key>
+		<dict>
+			<key>xpos</key>
+			<integer>50</integer>
+			<key>ypos</key>
+			<integer>1090</integer>
+		</dict>
+		<key>PLAY_BY_NAME</key>
+		<dict>
+			<key>xpos</key>
+			<integer>300</integer>
+			<key>ypos</key>
+			<integer>1090</integer>
 		</dict>
 		<key>REMOTE_PREV</key>
 		<dict>

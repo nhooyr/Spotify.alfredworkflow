@@ -19,6 +19,7 @@
 
 extern char **environ;
 static const char *command = "show";
+static const char *play_name;
 static char directory[PATH_MAX],
     endpoint[sizeof(((struct sockaddr_un *)0)->sun_path)];
 
@@ -161,6 +162,8 @@ static int send_command(void) {
   size_t remaining = sizeof(packet);
   if (append(&end, &remaining, "{\"command\":") ||
       json_string(&end, &remaining, command) ||
+      (play_name && (append(&end, &remaining, ",\"name\":") ||
+                     json_string(&end, &remaining, play_name))) ||
       append(&end, &remaining, ",\"build\":\"" BUILD_ID "\",\"theme\":{")) {
     close(fd);
     return -1;
@@ -245,6 +248,27 @@ static int launch(void) {
 }
 
 int main(int argc, char **argv) {
+  if (argc == 2 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
+    puts(
+        "Usage: show [--commands [QUERY] | --play-name NAME | --liked-songs "
+        "|\n"
+        "             --hotkey | --like | --unlike | --shuffle | --noshuffle "
+        "|\n"
+        "             --screenshot | --refresh | --quit | --fish-completions]\n"
+        "Play a song, playlist or album by name. Optional prefixes are song:, "
+        "playlist: and album:.\n"
+        "Use --liked-songs to play Liked Songs.");
+    return 0;
+  }
+  if (argc == 2 && !strcmp(argv[1], "--fish-completions")) {
+    puts(
+        "complete -c show -f -s h -l help -l fish-completions -l hotkey "
+        "-l like -l unlike -l shuffle -l noshuffle -l refresh -l screenshot "
+        "-l quit -l commands\n"
+        "complete -c show -l liked-songs -d 'Play Liked Songs'\n"
+        "complete -c show -l play-name -x -d 'Play a song, playlist or album'");
+    return 0;
+  }
   if (argc > 1 && strcmp(argv[1], "--commands") == 0) {
     if (argc > 3) {
       fputs("Usage: show --commands [QUERY]\n", stderr);
@@ -252,9 +276,13 @@ int main(int argc, char **argv) {
     }
     return list_commands(argc == 3 ? argv[2] : "");
   }
-  if (argc > 1) {
-    const char *choices[] = {"hotkey",    "like",       "unlike",  "shuffle",
-                             "noshuffle", "screenshot", "refresh", "quit"};
+  if (argc == 3 && strcmp(argv[1], "--play-name") == 0) {
+    command = "play-name";
+    play_name = argv[2];
+  } else if (argc > 1) {
+    const char *choices[] = {"hotkey",  "like",      "unlike",
+                             "shuffle", "noshuffle", "screenshot",
+                             "refresh", "quit",      "liked-songs"};
     int found = 0;
     for (size_t i = 0; i < sizeof(choices) / sizeof(*choices); i++) {
       if (strncmp(argv[1], "--", 2) == 0 &&

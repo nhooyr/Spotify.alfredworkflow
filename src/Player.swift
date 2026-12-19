@@ -1151,6 +1151,8 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private var playbackDispatchSession = RequestCancellation()
   private var optimisticUntil = Date.distantPast
   private var playbackRequest = 0
+  private var remoteLookup: RequestCancellation?
+  private var pendingRemote: (command: String, name: String)?
   private var pendingTransportRequest: Int?
   private var seekRequest = 0
   private var pendingSeekRequests: [Int: String] = [:]
@@ -1815,6 +1817,12 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     let disconnected = connection != nextConnection && nextConnection != "connected"
     if nextConnection != connection { inlineError = nil }
     connection = nextConnection
+    if connection != "loading", let pending = pendingRemote {
+      pendingRemote = nil
+      DispatchQueue.main.async { [weak self] in
+        self?.performExternal(pending.command, name: pending.name)
+      }
+    }
     if disconnected { clearDisconnectedState() }
     if value["close_player"] as? Bool == true { hide() }
     if let message = value["message"] as? String {
@@ -2853,6 +2861,12 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   private func openSelection(preservingSelection: Bool, playDirectly: Bool = false) {
     collapseSearchSelection()
     guard pendingPlaintextPath == nil, let item = selectedItem() else { return }
+    openItem(item, preservingSelection: preservingSelection, playDirectly: playDirectly)
+  }
+
+  private func openItem(
+    _ item: MusicItem, preservingSelection: Bool = false, playDirectly: Bool = false
+  ) {
     let action = item.payload["action"] as? String ?? ""
     if action == "connect" {
       if connection == "credentials",
@@ -2960,6 +2974,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
   }
   private func requestTransport(_ command: String) {
     guard connection == "connected" else { return }
+    remoteLookup?.cancel()
     if command == "previous" || command == "next" { clearQueueJump() }
     if offline && remotePlaybackDevice {
       showError("Go online to control the Spotify device already playing.")
@@ -3190,6 +3205,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     localPlaybackCancellations.removeAll()
   }
   private func supersedePlaybackSession() {
+    remoteLookup?.cancel()
     clearQueueJump()
     cancelLocalPlayback()
     cancelSeekRequests()
@@ -3384,8 +3400,39 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       send("repeat-state", args: [String(repeatRequest), String(playbackRequest)])
     }
   }
-  private func performExternal(_ command: String) {
-    guard connection == "connected" || command == "refresh" else { return }
+  private func performExternal(_ command: String, name: String = "") {
+    if connection == "loading", command != "refresh" {
+      pendingRemote = (command, name)
+      return
+    }
+    guard connection == "connected" || command == "refresh" else {
+      show()
+      return
+    }
+    if command == "liked-songs" {
+      let item = MusicItem([
+        "name": "Liked Songs", "kind": "playlist", "uri": PlaybackContext.likedSongs.uri,
+        "item": ["kind": "playlist", "uri": PlaybackContext.likedSongs.uri],
+      ])
+      openItem(item, playDirectly: true)
+      return
+    }
+    if command == "play-name" {
+      remoteLookup?.cancel()
+      let lookup = RequestCancellation()
+      remoteLookup = lookup
+      backend.resolveRemoteName(name, cancellation: lookup) { [weak self] result in
+        guard let self = self, self.connection == "connected" else { return }
+        self.remoteLookup = nil
+        switch result {
+        case .success(let row): self.openItem(MusicItem(row), playDirectly: true)
+        case .failure(let error):
+          if !self.panel.isVisible { self.show(refresh: false) }
+          self.showError(error.localizedDescription)
+        }
+      }
+      return
+    }
     if ["toggle", "previous", "next"].contains(command) {
       lastTransportCommand = command
       transportCommands += 1
@@ -3761,7 +3808,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     inlineError = message
     renderStatus()
   }
-  private func show() {
+  private func show(refresh: Bool = true) {
     refreshLaunchHotkey()
     refreshTheme()
     hotkeyHandoffAllowed = true
@@ -3792,6 +3839,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
       backend.receive = { [weak self] value in self?.receive(value) }
       do { try backend.start() } catch { showError(error.localizedDescription) }
     }
+    guard refresh else { return }
     send("show")
     if connection == "connected" {
       if !remotePlaybackDevice { spotify.poll() }
@@ -4059,9 +4107,10 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     }
     let start = DispatchTime.now().uptimeNanoseconds
     if let command = value["command"] as? String,
-      ["like", "unlike", "shuffle", "noshuffle", "refresh"].contains(command)
+      ["like", "unlike", "shuffle", "noshuffle", "refresh", "liked-songs", "play-name"]
+        .contains(command)
     {
-      performExternal(command)
+      performExternal(command, name: text(value["name"]))
     }
     if value["command"] as? String == "reset" { backend.send(["command": "reset"]) }
     if value["command"] as? String == "hotkey" { showForHotkey() }
@@ -7724,6 +7773,25 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate,
     result["search_falls_back_to_enter"] =
       routeKind == "catalog" && search.stringValue == "/"
       && playbackRequest == before + 1
+    for enabled in [false, true] {
+      shuffling = enabled
+      let playlist = MusicItem([
+        "name": "Example", "kind": "playlist", "uri": aliasURI,
+      ])
+      for source in ["liked-songs", "playlist"] {
+        let request = playbackRequest + 1
+        if source == "liked-songs" {
+          performExternal("liked-songs")
+        } else {
+          openItem(playlist, playDirectly: true)
+        }
+        finishPlaybackIntent(request: request, error: nil)
+        result["\(source)_keeps_shuffle_\(enabled)"] =
+          playbackRequest == request && shuffling == enabled
+          && currentPlaybackContext?.uri
+            == (source == "liked-songs" ? PlaybackContext.likedSongs.uri : aliasURI)
+      }
+    }
     demo()
     return result
   }

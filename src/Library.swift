@@ -91,6 +91,39 @@ final class MusicLibrary {
     return route
   }
   func catalog() -> [JSONObject] { available(stableUnique(orderedPlaylists() + store.items())) }
+  func remoteSelection(_ input: String, cancellation: RequestCancellation) throws -> JSONObject {
+    var name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    var kinds = ["playlist", "track", "album"]
+    if let colon = name.firstIndex(of: ":"),
+      let kind = ["song": "track", "playlist": "playlist", "album": "album"][
+        name[..<colon].lowercased()]
+    {
+      kinds = [kind]
+      name = name[name.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard !name.isEmpty else {
+      throw SpotifyFailure(message: "Pass a song, playlist or album name to the play trigger.")
+    }
+    func match(_ items: [JSONObject]) -> JSONObject? {
+      let matches = items.filter {
+        kinds.contains(text($0["kind"])) && $0["is_local"] as? Bool != true
+          && $0["is_playable"] as? Bool != false
+          && text($0["name"]).compare(name, options: [.caseInsensitive, .diacriticInsensitive])
+            == .orderedSame
+          && validPlaybackURI(text($0["uri"]))
+      }
+      for kind in kinds {
+        if let item = matches.first(where: { text($0["kind"]) == kind }) { return item }
+      }
+      return nil
+    }
+    if let saved = match(available(store.items(saved: true))) { return saved }
+    if cancellation.isCancelled { throw URLError(.cancelled) }
+    let results = try browse(
+      ["kind": "catalog", "query": name], network: true, cancellation: cancellation)
+    if let item = match(results) { return item }
+    throw SpotifyFailure(message: "No playable Spotify match for “\(name)”.")
+  }
   func sync(cancellation: RequestCancellation? = nil) throws {
     let profile = dict(try api.request("/me", cancellation: cancellation))
     try store.useAccount(text(profile["id"]), cancellation: cancellation)

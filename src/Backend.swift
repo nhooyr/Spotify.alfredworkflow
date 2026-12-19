@@ -890,6 +890,20 @@ final class NativeBackend {
       "DELETE FROM responses WHERE key LIKE 'liked:%' OR key LIKE 'native:saved-recent:%' OR key='playback:liked-songs-uri'"
     )
   }
+  func resolveRemoteName(
+    _ name: String, cancellation: RequestCancellation,
+    completion: @escaping (Result<JSONObject, Error>) -> Void
+  ) {
+    work.async { [weak self] in
+      guard let self = self, !cancellation.isCancelled else { return }
+      let result = Result { try self.library.remoteSelection(name, cancellation: cancellation) }
+      self.queue.async {
+        guard self.running, !cancellation.isCancelled else { return }
+        let row = result.map(self.nativeRow)
+        DispatchQueue.main.async { if !cancellation.isCancelled { completion(row) } }
+      }
+    }
+  }
   func send(_ value: JSONObject) {
     queue.async { [weak self] in
       guard let self = self, self.store != nil else { return }

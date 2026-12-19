@@ -2,6 +2,7 @@
 
 ## v0.8.3 (Unreleased)
 
+- Add Previous, Play/Pause, and Next triggers to control Spotify from Alfred Remote.
 - Show the Spotify icon when no track is selected and playback status is healthy, including offline desktop playback.
 
 ## v0.8.2

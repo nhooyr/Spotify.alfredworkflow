@@ -2,6 +2,7 @@
 
 ## v0.8.3 (Unreleased)
 
+- Pass a Spotify URL or URI to the `play` trigger to choose an exact item when names overlap.
 - Add `artist:` to the `play` trigger. Unprefixed names now match playlists, albums, artists and then songs.
 - Replace the shared Play by Name preset and Remote button with the `play` external trigger. Keep custom buttons in a personal workflow so they survive Spotify workflow updates.
 - Add Liked Songs, Shuffle On and Shuffle Off to Alfred Remote. Starting Liked Songs or a playlist keeps your current shuffle setting.

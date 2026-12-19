@@ -143,7 +143,14 @@ For more buttons, duplicate the Remote trigger, change its identifier, name, ico
 and connect it to the same output. Try `album: Rumours`, `artist: Fleetwood Mac` or `song: Dreams`.
 Add each button to your Remote page as in step 4.
 
-The `play` trigger looks for an exact name in your library first, then searches Spotify’s catalogue.
+When several items share a name, use **Share → Copy link** in Spotify and paste the link directly
+into **Argument**. The `play` trigger accepts Spotify URLs and URIs for playlists, albums, artists,
+tracks and Liked Songs. Both forms below play the same album without a name search.
+
+- `https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy`
+- `spotify:album:4aawyAB9vmqN3uQ7FjRGTy`
+
+For names, the `play` trigger looks for an exact match in your library first, then searches Spotify’s catalogue.
 It ignores case and accents. Without a prefix, it prefers playlists, albums, artists and then songs within
 each search. An empty argument or missing match leaves playback unchanged. Both `play` and
 **Liked Songs** keep your current shuffle setting.

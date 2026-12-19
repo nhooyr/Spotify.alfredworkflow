@@ -94,6 +94,10 @@ final class MusicLibrary {
   func catalog() -> [JSONObject] { available(stableUnique(orderedPlaylists() + store.items())) }
   func remoteSelection(_ input: String, cancellation: RequestCancellation) throws -> JSONObject {
     var name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let uri = try spotifyPlaybackURI(name) {
+      // An explicit playlist ID takes precedence even when the playlist is named Liked Songs.
+      return ["kind": "action", "action": "play", "uri": uri, "play_uri": uri]
+    }
     var kinds = Self.catalogKinds
     if let colon = name.firstIndex(of: ":") {
       let prefix = name[..<colon].lowercased()
@@ -104,7 +108,7 @@ final class MusicLibrary {
     }
     guard !name.isEmpty else {
       throw SpotifyFailure(
-        message: "Pass a playlist, album, artist or song name to the play trigger.")
+        message: "Pass a Spotify URL, URI or name to the play trigger.")
     }
     func match(_ items: [JSONObject]) -> JSONObject? {
       let matches = items.filter {

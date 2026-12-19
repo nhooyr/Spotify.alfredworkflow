@@ -356,6 +356,39 @@ private func testRemotePlayback() throws {
     try store.putItem(["kind": kind, "uri": uri, "name": "Café / Bar"])
     try store.save(uri, liked: true)
   }
+  let id = "0TnOYISbd1XYRBk9myaseg"
+  for kind in priority {
+    let uri = "spotify:\(kind):\(id)"
+    let url = "https://open.spotify.com/\(kind)/\(id)"
+    for input in [
+      uri, url, url + "?si=shared#fragment", "https://open.spotify.com/intl-de/\(kind)/\(id)/",
+    ] {
+      let item = try library.remoteSelection(input, cancellation: RequestCancellation())
+      check(
+        text(item["action"]) == "play" && text(item["play_uri"]) == uri,
+        "External play preserves the exact \(kind) ID without a saved item")
+    }
+  }
+  let exact = "spotify:playlist:" + id
+  try store.putItem(["uri": exact, "kind": "playlist", "name": "Liked Songs"])
+  let target = try library.remoteSelection(exact, cancellation: RequestCancellation())
+  check(
+    !isLikedSongsPlaylist(target) && text(target["play_uri"]) == exact,
+    "An explicit playlist ID overrides the Liked Songs alias")
+  check(
+    try resolve(" https://open.spotify.com/collection/tracks ") == PlaybackContext.likedSongs.uri,
+    "The Liked Songs link selects the collection")
+  check(
+    try resolve("https://open.spotify.com/embed/track/" + id) == "spotify:track:" + id,
+    "Embedded track links preserve the track ID")
+  for invalid in [
+    "spotify:track:short", "spotify:episode:" + id, "https://open.spotify.com/track/",
+    "https://open.spotify.com/playlist/\(id)/extra", "https://open.spotify.com.example/track/\(id)",
+    "https://open.spotify.com@invalid.example/track/\(id)",
+  ] {
+    check((try? resolve(invalid)) == nil, "External play rejects unsupported links")
+  }
+  check(searches == 0, "Direct and invalid links bypass name search")
   for (prefix, kind) in [
     ("playlist:", "playlist"), ("album:", "album"), ("ARTIST:", "artist"), ("song:", "track"),
   ] {

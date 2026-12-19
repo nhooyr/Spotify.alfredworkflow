@@ -250,11 +250,12 @@ static int launch(void) {
 int main(int argc, char **argv) {
   if (argc == 2 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
     puts(
-        "Usage: show [--commands [QUERY] | --play-name NAME | --liked-songs "
+        "Usage: show [--commands [QUERY] | --play-name TARGET | --liked-songs "
         "|\n"
         "             --hotkey | --like | --unlike | --shuffle | --noshuffle "
         "|\n"
         "             --screenshot | --refresh | --quit | --fish-completions]\n"
+        "TARGET is a Spotify URL, URI or name.\n"
         "Play by name in order of preference: playlist, album, artist, song.\n"
         "Optional prefixes are playlist:, album:, artist: and song:.\n"
         "Use --liked-songs to play Liked Songs.");
@@ -265,8 +266,8 @@ int main(int argc, char **argv) {
          "-l like -l unlike -l shuffle -l noshuffle -l refresh -l screenshot "
          "-l quit -l commands\n"
          "complete -c show -l liked-songs -d 'Play Liked Songs'\n"
-         "complete -c show -l play-name -x -d 'Play a playlist, album, artist "
-         "or song'");
+         "complete -c show -l play-name -x -d 'Play a Spotify URL, URI or "
+         "name'");
     return 0;
   }
   if (argc > 1 && strcmp(argv[1], "--commands") == 0) {

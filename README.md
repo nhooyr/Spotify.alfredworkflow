@@ -105,6 +105,14 @@ your phone or speaker. It starts Spotify on the Mac when no device is active.
 AppleScript is used without internet access or when the API cannot report whether
 Spotify is playing, and may bring Spotify forward.
 
+### Alfred Remote
+
+Control Spotify on your Mac from an iPhone or iPad with [Alfred Remote](https://www.alfredapp.com/help/remote/).
+
+1. On your Mac, open **Alfred Preferences → Remote** and select a page.
+2. Click an empty slot and choose **Run Workflow Trigger → Spotify**.
+3. Select **Previous**, **Play/Pause** or **Next**. Repeat for each button you want to add.
+
 ### Offline and caching
 
 Offline, browsing and search show downloaded music only, including artists with

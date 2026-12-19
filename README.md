@@ -123,7 +123,7 @@ Control Spotify on your Mac from an iPhone or iPad with [Alfred Remote](https://
 | **Liked Songs** | Play your Liked Songs. |
 | **Shuffle On**, **Shuffle Off** | Enable or disable shuffle on the current Spotify device. |
 
-#### Personal buttons for songs, playlists and albums
+#### Personal buttons for playlists, albums, artists and songs
 
 Keep your personal remote triggers in a separate workflow so updating Spotify preserves your button names,
 icons and arguments.
@@ -140,11 +140,11 @@ icons and arguments.
    **Run Workflow Trigger → Spotify Playlist Remote Triggers → True Love**.
 
 For more buttons, duplicate the Remote trigger, change its identifier, name, icon and argument,
-and connect it to the same output. Try `song: Dreams` or `album: Rumours`. Add each button to your
-Remote page as in step 4.
+and connect it to the same output. Try `album: Rumours`, `artist: Fleetwood Mac` or `song: Dreams`.
+Add each button to your Remote page as in step 4.
 
 The `play` trigger looks for an exact name in your library first, then searches Spotify’s catalogue.
-It ignores case and accents. Without a prefix, it prefers playlists, then songs, then albums within
+It ignores case and accents. Without a prefix, it prefers playlists, albums, artists and then songs within
 each search. An empty argument or missing match leaves playback unchanged. Both `play` and
 **Liked Songs** keep your current shuffle setting.
 

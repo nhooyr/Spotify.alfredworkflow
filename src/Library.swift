@@ -54,6 +54,7 @@ final class MusicLibrary {
   let api: SpotifyAPI
   let playbackQueue: PlaybackQueue
   static let syncKey = "library:synced:v2"
+  private static let catalogKinds = ["playlist", "album", "artist", "track"]
   private let online: () -> Bool
   init(_ store: MusicStore, _ api: SpotifyAPI, online: @escaping () -> Bool = { true }) {
     self.store = store
@@ -93,16 +94,17 @@ final class MusicLibrary {
   func catalog() -> [JSONObject] { available(stableUnique(orderedPlaylists() + store.items())) }
   func remoteSelection(_ input: String, cancellation: RequestCancellation) throws -> JSONObject {
     var name = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    var kinds = ["playlist", "track", "album"]
-    if let colon = name.firstIndex(of: ":"),
-      let kind = ["song": "track", "playlist": "playlist", "album": "album"][
-        name[..<colon].lowercased()]
-    {
-      kinds = [kind]
-      name = name[name.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines)
+    var kinds = Self.catalogKinds
+    if let colon = name.firstIndex(of: ":") {
+      let prefix = name[..<colon].lowercased()
+      if let kind = kinds.first(where: { ($0 == "track" ? "song" : $0) == prefix }) {
+        kinds = [kind]
+        name = name[name.index(after: colon)...].trimmingCharacters(in: .whitespacesAndNewlines)
+      }
     }
     guard !name.isEmpty else {
-      throw SpotifyFailure(message: "Pass a song, playlist or album name to the play trigger.")
+      throw SpotifyFailure(
+        message: "Pass a playlist, album, artist or song name to the play trigger.")
     }
     func match(_ items: [JSONObject]) -> JSONObject? {
       let matches = items.filter {
@@ -289,9 +291,10 @@ final class MusicLibrary {
       if result == nil && network {
         let payload = dict(
           try api.request(
-            "/search", params: ["q": query, "type": "playlist,album,artist,track", "limit": "10"],
+            "/search",
+            params: ["q": query, "type": Self.catalogKinds.joined(separator: ","), "limit": "10"],
             cancellation: cancellation))
-        result = ["playlist", "album", "artist", "track"].flatMap { kind in
+        result = Self.catalogKinds.flatMap { kind in
           (dict(payload[kind + "s"])["items"] as? [JSONObject] ?? []).compactMap {
             fromAPI($0, kind: kind)
           }

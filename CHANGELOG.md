@@ -2,7 +2,8 @@
 
 ## v0.8.3 (Unreleased)
 
-- Replace the shared Play by Name preset and Remote button with the `play` external trigger. Keep custom song, playlist and album buttons in a personal workflow so they survive Spotify workflow updates.
+- Add `artist:` to the `play` trigger. Unprefixed names now match playlists, albums, artists and then songs.
+- Replace the shared Play by Name preset and Remote button with the `play` external trigger. Keep custom buttons in a personal workflow so they survive Spotify workflow updates.
 - Add Liked Songs, Shuffle On and Shuffle Off to Alfred Remote. Starting Liked Songs or a playlist keeps your current shuffle setting.
 - Add Previous, Play/Pause, Next, Like and Unlike triggers to Alfred Remote.
 - Show the Spotify icon when no track is selected and playback status is healthy, including offline desktop playback.

@@ -255,18 +255,18 @@ int main(int argc, char **argv) {
         "             --hotkey | --like | --unlike | --shuffle | --noshuffle "
         "|\n"
         "             --screenshot | --refresh | --quit | --fish-completions]\n"
-        "Play a song, playlist or album by name. Optional prefixes are song:, "
-        "playlist: and album:.\n"
+        "Play by name in order of preference: playlist, album, artist, song.\n"
+        "Optional prefixes are playlist:, album:, artist: and song:.\n"
         "Use --liked-songs to play Liked Songs.");
     return 0;
   }
   if (argc == 2 && !strcmp(argv[1], "--fish-completions")) {
-    puts(
-        "complete -c show -f -s h -l help -l fish-completions -l hotkey "
-        "-l like -l unlike -l shuffle -l noshuffle -l refresh -l screenshot "
-        "-l quit -l commands\n"
-        "complete -c show -l liked-songs -d 'Play Liked Songs'\n"
-        "complete -c show -l play-name -x -d 'Play a song, playlist or album'");
+    puts("complete -c show -f -s h -l help -l fish-completions -l hotkey "
+         "-l like -l unlike -l shuffle -l noshuffle -l refresh -l screenshot "
+         "-l quit -l commands\n"
+         "complete -c show -l liked-songs -d 'Play Liked Songs'\n"
+         "complete -c show -l play-name -x -d 'Play a playlist, album, artist "
+         "or song'");
     return 0;
   }
   if (argc > 1 && strcmp(argv[1], "--commands") == 0) {

@@ -330,17 +330,19 @@ private func testRemotePlayback() throws {
   ])
   var searches = 0
   let outside = "spotify:track:" + String(repeating: "x", count: 22)
+  let outsideArtist = "spotify:artist:" + String(repeating: "y", count: 22)
   TestURLProtocol.response = { request in
     searches += 1
-    check(request.url?.path == "/v1/search", "Play by Name searches the Spotify catalogue")
+    check(request.url?.path == "/v1/search", "External play searches the Spotify catalogue")
     return (
       200,
       try! jsonData([
+        "artists": ["items": [["uri": outsideArtist, "name": "Outside"]]],
         "tracks": [
           "items": [
             ["uri": outside, "name": "Outside"]
           ]
-        ]
+        ],
       ])
     )
   }
@@ -348,21 +350,30 @@ private func testRemotePlayback() throws {
   func resolve(_ name: String) throws -> String {
     text(try library.remoteSelection(name, cancellation: RequestCancellation())["uri"])
   }
-  for kind in ["album", "track", "playlist", "artist"] {
+  let priority = ["playlist", "album", "artist", "track"]
+  for kind in priority.reversed() {
     let uri = "spotify:" + kind + ":" + String(repeating: "a", count: 22)
     try store.putItem(["kind": kind, "uri": uri, "name": "Café / Bar"])
     try store.save(uri, liked: true)
   }
   for (prefix, kind) in [
-    ("", "playlist"), ("playlist:", "playlist"), ("song:", "track"), ("album:", "album"),
+    ("playlist:", "playlist"), ("album:", "album"), ("ARTIST:", "artist"), ("song:", "track"),
   ] {
     check(
       try resolve(prefix + " CAFE / bar ").hasPrefix("spotify:" + kind + ":"),
       "Remote preset selects the requested library type: " + kind)
   }
+  for kind in priority {
+    let uri = try resolve("Café / Bar")
+    check(uri.hasPrefix("spotify:" + kind + ":"), "Unprefixed play prefers " + kind)
+    try store.save(uri, liked: false)
+  }
   check(searches == 0, "Saved matches do not need Spotify search")
-  check(try resolve("Outside") == outside, "Remote preset can play a catalogue song")
-  for invalid in ["", "song: ", "Out", "album: Outside"] {
+  check(try resolve("Outside") == outsideArtist, "Catalogue artists outrank songs")
+  check(try resolve("artist: Outside") == outsideArtist, "External play finds catalogue artists")
+  check(
+    try resolve("song: Outside") == outside, "An explicit song prefix overrides artist priority")
+  for invalid in ["", "song: ", "artist: ", "Out", "album: Outside"] {
     check(
       (try? resolve(invalid)) == nil, "Empty, partial and wrong-type matches never start playback")
   }

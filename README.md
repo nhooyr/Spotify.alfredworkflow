@@ -109,6 +109,8 @@ Spotify is playing, and may bring Spotify forward.
 
 Control Spotify on your Mac from an iPhone or iPad with [Alfred Remote](https://www.alfredapp.com/help/remote/).
 
+![Alfred Remote Screenshot](./docs/remote-ios.png)
+
 1. On your Mac, open **Alfred Preferences → Remote** and select a page.
 2. Click an empty slot and choose **Run Workflow Trigger → Spotify**.
 3. Select a trigger below. Repeat for each button you want to add.

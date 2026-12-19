@@ -3902,6 +3902,29 @@ func runIntegrationTests(screenshot: URL? = nil) {
     text(feedback?["type"]) == "alfred.workflow.input.scriptfilter",
     "Reauth returns to Alfred results")
   let links = dict(info["connections"])
+  let remotes = objects.filter { text($0["type"]) == "alfred.workflow.trigger.remote" }
+  check(remotes.count == 3, "Alfred Remote exposes three playback controls")
+  for (id, name, command) in [
+    ("prev", "Previous", "previous track"), ("playpause", "Play/Pause", "playpause"),
+    ("next", "Next", "next track"),
+  ] {
+    let trigger = remotes.first {
+      text(dict($0["config"])["triggerid"]) == workflowID + "." + id
+    }
+    let uid = text(trigger?["uid"])
+    let outputs = links[uid] as? [JSONObject] ?? []
+    let action = objects.first { text($0["uid"]) == text(outputs.first?["destinationuid"]) }
+    check(
+      text(dict(trigger?["config"])["triggername"]) == name
+        && FileManager.default.fileExists(
+          atPath: workflow.appendingPathComponent(uid + ".png").path),
+      "Remote control exports its name and icon: " + name)
+    check(
+      outputs.count == 1 && text(action?["type"]) == "alfred.workflow.action.script"
+        && text(dict(action?["config"])["script"])
+          == "exec /usr/bin/osascript -e 'tell application \"Spotify\" to \(command)'",
+      "Remote control sends its Spotify command: " + name)
+  }
   check(
     (links["CLEAR_ACTION"] as? [JSONObject])?.first?["destinationuid"] as? String
       == "REAUTH_RESULT", "Clearing sign-in shows the inline result")

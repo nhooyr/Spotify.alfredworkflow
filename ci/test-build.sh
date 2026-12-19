@@ -272,18 +272,18 @@ for my $mode (
     "$name default output keeps development and release exports separate");
 }
 
-my $default = fixture('default', identities => qq{  1) $development "Apple Development: Fixture (TEAM123456)"\n});
+my $default = fixture('default', identities => '');
 run($default, 1, 'output with spaces/Spotify.alfredworkflow');
 check(-f output($default), 'default build exports successfully from another working directory');
 no_notary_cache($default);
 my $test = fixture('test', identities => '');
 run($test, 1, '--test', 'output with spaces/Spotify.alfredworkflow');
-check(-f output($test) && !@{calls($test, 'security')}, 'test export does not inspect credentials');
+check(-f output($test), 'test build exports successfully');
 no_notary_cache($test);
 for my $case ($default, $test) {
   my $signs = calls($case, 'codesign');
-  my $identity = $case eq $test ? '-' : $development;
-  check(@$signs == 2 && !grep({ $_->[3] ne $identity || $_->[4] ne '--timestamp=none' } @$signs), basename($case) . ' uses the expected signing identity and timestamp');
+  check(!@{calls($case, 'security')}, basename($case) . ' does not inspect credentials');
+  check(@$signs == 2 && !grep({ $_->[3] ne '-' || $_->[4] ne '--timestamp=none' } @$signs), basename($case) . ' uses ad hoc signing without a timestamp');
 }
 for my $identities ('', qq{  1) $development "Apple Development: Fixture (TEAM123456)"\n}) {
   my $case = fixture('missing-developer-id-' . length($identities), identities => $identities);

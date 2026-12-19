@@ -5,12 +5,12 @@ usage() {
 	cat <<'EOF'
 Usage: build.sh [-h | --help] [--test | --notarize] [--] [OUTPUT]
 
-Build the universal Spotify.alfredworkflow using Xcode Command Line Tools
-and an Apple Development or Developer ID Application signing identity.
+Build the universal Spotify.alfredworkflow using Xcode Command Line Tools.
+Builds use ad hoc signing unless --notarize is passed.
 OUTPUT defaults to dist/Spotify-dev.alfredworkflow, or dist/Spotify.alfredworkflow
 with --notarize, in the project directory.
 Parent directories are created automatically.
-Use --test for an ad hoc signed test export without a certificate or Finder reveal.
+Use --test to skip revealing the export in Finder.
 Use --notarize to submit, staple and verify a Developer ID-signed export using
 credentials saved under the alfred-spotify Keychain profile. Interrupted waits resume
 on the next identical build; accepted exports are reused.
@@ -76,26 +76,14 @@ printf 'building %s into %s\n' "$(awk -F '"' '/^let version = / { print $2 }' sr
 project_dir=$PWD
 signing_identity=-
 signing_timestamp=--timestamp=none
-if [ "$test_build" = false ]; then
+if [ "$notarize" = true ]; then
 	identities=$(security find-identity -v -p codesigning)
-	signing_identity=$(printf '%s\n' "$identities" | awk '
-        /"Developer ID Application:/ && !distribution { distribution=$2 }
-        /"Apple Development:/ && !development { development=$2 }
-        END { print distribution ? distribution : development }
-    ')
+	signing_identity=$(printf '%s\n' "$identities" | awk '/"Developer ID Application:/ { print $2; exit }')
 	if [ -z "$signing_identity" ]; then
-		printf 'No signing identity found. Create an Apple Development or Developer ID Application certificate in Xcode.\n' >&2
+		printf 'Notarization requires a Developer ID Application signing identity.\n' >&2
 		exit 1
 	fi
-	case "$identities" in
-	*'"Developer ID Application:'*) signing_timestamp=--timestamp ;;
-	*)
-		if [ "$notarize" = true ]; then
-			printf 'Notarization requires a Developer ID Application signing identity.\n' >&2
-			exit 1
-		fi
-		;;
-	esac
+	signing_timestamp=--timestamp
 fi
 identifier=$(find src -type f -exec shasum -a 256 {} + | LC_ALL=C sort | shasum -a 256)
 identifier=${identifier%% *}

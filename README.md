@@ -119,6 +119,7 @@ Control Spotify on your Mac from an iPhone or iPad with [Alfred Remote](https://
 | **Like** | Save the current song to Liked Songs. Tapping again keeps it saved. |
 | **Unlike** | Remove the current song from Liked Songs. Tapping again leaves it removed. |
 | **Liked Songs** | Play your Liked Songs. |
+| **Shuffle On**, **Shuffle Off** | Enable or disable shuffle on the current Spotify device. |
 
 #### Personal buttons for songs, playlists and albums
 

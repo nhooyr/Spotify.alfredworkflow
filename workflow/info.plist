@@ -86,6 +86,32 @@
 				<true/>
 			</dict>
 		</array>
+		<key>REMOTE_SHUFFLE_ON</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>ACTION_SHUFFLE</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
+		<key>REMOTE_SHUFFLE_OFF</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>ACTION_NOSHUFFLE</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<true/>
+			</dict>
+		</array>
 		<key>REMOTE_SHUFFLE_LIKED</key>
 		<array>
 			<dict>
@@ -1008,6 +1034,48 @@
 			<key>version</key>
 			<integer>2</integer>
 		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>triggerid</key>
+				<string>ca.aqsnow.alfred.spotify.shuffle_on</string>
+				<key>triggername</key>
+				<string>Shuffle On</string>
+				<key>workflowonly</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.remote</string>
+			<key>uid</key>
+			<string>REMOTE_SHUFFLE_ON</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argument</key>
+				<string></string>
+				<key>argumenttype</key>
+				<integer>0</integer>
+				<key>triggerid</key>
+				<string>ca.aqsnow.alfred.spotify.shuffle_off</string>
+				<key>triggername</key>
+				<string>Shuffle Off</string>
+				<key>workflowonly</key>
+				<false/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.remote</string>
+			<key>uid</key>
+			<string>REMOTE_SHUFFLE_OFF</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
 	</array>
 	<key>uidata</key>
 	<dict>
@@ -1136,6 +1204,20 @@ Default: ⌃⌘Space; press again in the player to open Spotify</string>
 			<integer>475</integer>
 			<key>ypos</key>
 			<integer>490</integer>
+		</dict>
+		<key>REMOTE_SHUFFLE_ON</key>
+		<dict>
+			<key>xpos</key>
+			<integer>475</integer>
+			<key>ypos</key>
+			<integer>620</integer>
+		</dict>
+		<key>REMOTE_SHUFFLE_OFF</key>
+		<dict>
+			<key>xpos</key>
+			<integer>475</integer>
+			<key>ypos</key>
+			<integer>750</integer>
 		</dict>
 		<key>REMOTE_SHUFFLE_LIKED</key>
 		<dict>

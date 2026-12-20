@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.4 (Unreleased)
+
+- Run repeated calls to the same Alfred action one at a time, including rapid taps on the same Alfred Remote button.
+
 ## v0.8.3
 
 - Pass a Spotify URL or URI to the `play` trigger to choose an exact item when names overlap.

@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.8.3 (Unreleased)
+## v0.8.3
 
 - Pass a Spotify URL or URI to the `play` trigger to choose an exact item when names overlap.
 - Add `artist:` to the `play` trigger. Unprefixed names now match playlists, albums, artists and then songs.

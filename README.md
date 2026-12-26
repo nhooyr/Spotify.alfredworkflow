@@ -2,6 +2,8 @@
 
 Search and play music from Spotify with the `spot mini` keyword or <kbd>Ctrl</kbd><kbd>Cmd</kbd><kbd>Space</kbd>.
 
+***note***: Archived as I switched to Apple Music. The workflow is still usable, but I will not be maintaining it.
+
 ![Spotify Mini Player](./docs/ss.png)
 
 ## Install
